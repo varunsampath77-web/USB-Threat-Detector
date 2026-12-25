@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USB Threat Detector — Real-Time Windows USB Monitor &amp; Log Console</title>
+  <meta
+    name="description"
+    content="Interactive companion website for USB Threat Detector: simulate USB connect/disconnect events, inspect real usb_activity_log.csv audit logs, generate Python whitelist configs, and explore planned security features."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="#top" id="nav-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </span>
+        <span>USB Threat Detector</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#console">Console</a>
+        <a href="#whitelist">Whitelist</a>
+        <a href="#setup">How It Works</a>
+        <a href="#roadmap">Feature Roadmap</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          class="btn btn-secondary btn-sm"
+          id="nav-github-link"
+          href="https://github.com/varunsampath77-web/USB-Threat-Detector"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub Repo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <h1>Real-time USB threat monitoring for Windows</h1>
+        <p>
+          Event-driven WMI device watcher that flags unrecognized USB peripherals on connect and records every event to CSV.
+          Use this console to simulate detections, inspect real audit logs locally, and build your whitelist config.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#console" id="hero-open-console">Open Event Console</a>
+        <button class="btn btn-secondary" type="button" id="hero-import-csv">Import CSV Log</button>
+        <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden />
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- Live KPI Strip -->
+    <section aria-label="Event summary">
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi-label">Total Events</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Allowed</div>
+          <div class="kpi-value ok" id="kpi-allowed">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Flagged</div>
+          <div class="kpi-value alert" id="kpi-flagged">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Disconnected</div>
+          <div class="kpi-value warn" id="kpi-disconnected">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Threat Console -->
+    <section id="console" aria-labelledby="console-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="console-heading">USB Event Console</h2>
+          <p>Test how the detector classifies devices against your active whitelist, or upload a real <code>usb_activity_log.csv</code> file.</p>
+        </div>
+      </div>
+
+      <div class="console-grid">
+        <!-- Left: Simulator & WebUSB -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Simulate USB Event</h3>
+              <p class="panel-subtitle">Matches logic in <code>usb_threat_detector.py</code></p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <span class="field-label">Detection Mode</span>
+            <div class="mode-toggle" role="group" aria-label="Detection mode">
+              <button type="button" class="mode-btn active" id="mode-name-btn" data-mode="name">
+                Name Substring
+              </button>
+              <button type="button" class="mode-btn" id="mode-id-btn" data-mode="id">
+                Exact PNP ID
+              </button>
+            </div>
+
+            <span class="field-label">Quick Presets</span>
+            <div class="preset-grid" id="preset-grid">
+              <button type="button" class="preset-btn" data-name="Integrated Camera" data-id="USB\VID_04F2&PID_B6D9&MI_00\6&1A2B3C">
+                <span class="preset-name">Integrated Camera</span>
+                <span class="preset-meta safe">Trusted default</span>
+              </button>
+              <button type="button" class="preset-btn" data-name="VendorCo ProductCode USB Device" data-id="USBSTOR\DISK&VEN_VENDORCO&PROD_PRODUCTCODE\123456">
+                <span class="preset-name">VendorCo USB Drive</span>
+                <span class="preset-meta safe">Trusted default</span>
+              </button>
+              <button type="button" class="preset-btn" data-name="SanDisk Cruzer Blade" data-id="USBSTOR\DISK&VEN_SANDISK&PROD_CRUZER_BLADE\0009A8">
+                <span class="preset-name">Unknown Flash Drive</span>
+                <span class="preset-meta risk">Untrusted storage</span>
+              </button>
+              <button type="button" class="preset-btn" data-name="USB Input Device (BadUSB HID)" data-id="USB\VID_CAFE&PID_BABE\SPOOFED_HID">
+                <span class="preset-name">Spoofed HID Device</span>
+                <span class="preset-meta risk">Name-spoof test</span>
+              </button>
+            </div>
+
+            <form id="custom-event-form">
+              <div class="field-group">
+                <label class="field-label" for="device-name-input">Device Name</label>
+                <input
+                  class="input"
+                  id="device-name-input"
+                  type="text"
+                  placeholder="e.g. Kingston DataTraveler 3.0"
+                  required
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="device-id-input">PNP Device ID (optional)</label>
+                <input
+                  class="input mono"
+                  id="device-id-input"
+                  type="text"
+                  placeholder="USB\VID_0951&PID_1666\E0D55EA5"
+                />
+              </div>
+              <div class="form-row">
+                <button type="submit" class="btn btn-accent" id="simulate-connect-btn" style="flex: 1;">
+                  Simulate Connect
+                </button>
+                <button type="button" class="btn btn-secondary" id="simulate-disconnect-btn">
+                  Disconnect
+                </button>
+              </div>
+            </form>
+
+            <div class="toast-banner" id="sim-toast" role="status" aria-live="polite"></div>
+
+            <div class="divider"></div>
+
+            <div class="webusb-box">
+              <button type="button" class="btn btn-secondary btn-sm" id="webusb-scan-btn" style="width: 100%;">
+                Inspect Connected Device (WebUSB)
+              </button>
+              <p class="webusb-note" id="webusb-note">
+                Optional browser check on Chrome/Edge over HTTPS or localhost. Runs locally without sending data anywhere.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Audit Log Table -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Activity Audit Log</h3>
+              <p class="panel-subtitle">Schema: <code>Timestamp, Device Name, Status</code></p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="upload-csv-btn">Upload CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="export-csv-btn">Export CSV</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="clear-log-btn">Clear</button>
+            </div>
+          </div>
+
+          <div class="log-toolbar">
+            <div class="filter-tabs" role="tablist" aria-label="Filter log events">
+              <button type="button" class="filter-tab active" data-filter="ALL" id="filter-all">All</button>
+              <button type="button" class="filter-tab" data-filter="ALLOWED" id="filter-allowed">Allowed</button>
+              <button type="button" class="filter-tab" data-filter="FLAGGED" id="filter-flagged">Flagged</button>
+              <button type="button" class="filter-tab" data-filter="DISCONNECTED" id="filter-disconnected">Disconnected</button>
+            </div>
+            <div class="search-wrap">
+              <input
+                class="input"
+                type="search"
+                id="log-search-input"
+                placeholder="Search device or ID..."
+                aria-label="Search audit log"
+              />
+            </div>
+          </div>
+
+          <div class="table-wrap" id="drop-zone">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Device</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="drop-hint">
+            <span>All CSV parsing stays 100% in your browser.</span>
+            <span id="log-count-label">Showing 0 events</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Whitelist Builder -->
+    <section class="section" id="whitelist" aria-labelledby="whitelist-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="whitelist-heading">Trusted Whitelist Builder</h2>
+          <p>Pre-loaded with the defaults from <code>usb_threat_detector.py</code>. Add or remove entries to generate your Python config.</p>
+        </div>
+      </div>
+
+      <div class="whitelist-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Active Trusted Entries</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="reset-whitelist-btn">Reset Defaults</button>
+          </div>
+          <div class="panel-body">
+            <form id="whitelist-add-form" class="form-row">
+              <input
+                class="input"
+                id="whitelist-input"
+                type="text"
+                placeholder="Add device name or PNP ID (e.g. Logitech USB Receiver)"
+                aria-label="New trusted device"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="whitelist-add-btn">Add</button>
+            </form>
+
+            <ul class="whitelist-list" id="whitelist-list"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Generated Python Snippet</h3>
+              <p class="panel-subtitle">Paste into <code>usb_threat_detector.py</code></p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-whitelist-btn">Copy Code</button>
+          </div>
+          <div class="panel-body">
+            <pre class="code-block" id="whitelist-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works & Setup -->
+    <section class="section" id="setup" aria-labelledby="setup-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="setup-heading">How It Works &amp; Quick Setup</h2>
+          <p>Lightweight, zero-polling endpoint monitoring built on Windows Management Instrumentation (WMI).</p>
+        </div>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">01 / SUBSCRIBE</div>
+          <h3>WMI Event Hook</h3>
+          <p>Subscribes directly to <code>Win32_DeviceChangeEvent</code> so connect and disconnect events fire immediately without busy-wait polling.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">02 / EVALUATE</div>
+          <h3>Whitelist Check</h3>
+          <p>Diffs active <code>Win32_PnPEntity</code> USB device IDs against the previous snapshot and verifies every new device against <code>WHITELIST</code>.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">03 / LOG</div>
+          <h3>CSV Audit Trail</h3>
+          <p>Appends timestamped <code>ALLOWED</code>, <code>FLAGGED - UNTRUSTED DEVICE</code>, and <code>DISCONNECTED</code> rows to <code>usb_activity_log.csv</code>.</p>
+        </div>
+      </div>
+
+      <div class="setup-strip">
+        <pre class="code-block" id="setup-code">git clone https://github.com/varunsampath77-web/USB-Threat-Detector.git
+cd USB-Threat-Detector
+pip install -r requirements.txt
+python usb_threat_detector.py</pre>
+        <button type="button" class="btn btn-secondary" id="copy-setup-btn">Copy Commands</button>
+      </div>
+    </section>
+
+    <!-- Feature Roadmap -->
+    <section class="section" id="roadmap" aria-labelledby="roadmap-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="roadmap-heading">Suggested Feature Roadmap</h2>
+          <p>High-impact upgrades you can add next to harden detection, alerting, and cross-platform usability.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="roadmap-card">
+          <h3>Security Hardening</h3>
+          <ul class="roadmap-list">
+            <li class="roadmap-item">
+              <strong>VID/PID &amp; Serial Pinning <span class="prio prio-high">High</span></strong>
+              <p>Replace substring name checks with exact <code>PNPDeviceID</code> (<code>VID_xxxx&amp;PID_xxxx</code> + serial) matching to block spoofed names like the BadUSB test above.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>BadUSB / HID Anomaly Detection <span class="prio prio-high">High</span></strong>
+              <p>Flag composite devices that advertise both Mass Storage and HID Keyboard interfaces or inject abnormally fast keystroke bursts.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Auto-Disable Untrusted Ports <span class="prio prio-med">Medium</span></strong>
+              <p>Optionally quarantine flagged devices via <code>pnputil /disable-device</code> or PowerShell <code>Disable-PnpDevice</code> (requires Admin).</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Autorun &amp; File Scanner <span class="prio prio-med">Medium</span></strong>
+              <p>Scan newly mounted USB drives for <code>autorun.inf</code>, double-extension executables, suspicious LNK shortcuts, and high-entropy payloads.</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="roadmap-card">
+          <h3>Alerting &amp; Visibility</h3>
+          <ul class="roadmap-list">
+            <li class="roadmap-item">
+              <strong>Desktop Toast Notifications <span class="prio prio-high">High</span></strong>
+              <p>Trigger instant Windows 11 native pop-up alerts (e.g. <code>winotify</code>) whenever an untrusted device connects.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Webhook Alerts <span class="prio prio-med">Medium</span></strong>
+              <p>Send flagged events with host, timestamp, and device ID to Slack, Discord, Microsoft Teams, or email.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>SQLite / JSONL Logging <span class="prio prio-med">Medium</span></strong>
+              <p>Store structured events with VID, PID, device class, and action taken so large logs rotate and query cleanly.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>External Config File <span class="prio prio-high">High</span></strong>
+              <p>Move <code>WHITELIST</code> and alert rules out of Python code into a <code>config.yaml</code> or <code>whitelist.json</code> file with hot-reload.</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="roadmap-card">
+          <h3>UX &amp; Cross-Platform</h3>
+          <ul class="roadmap-list">
+            <li class="roadmap-item">
+              <strong>System Tray App &amp; Pause Mode <span class="prio prio-med">Medium</span></strong>
+              <p>Run quietly in the Windows tray (<code>pystray</code>) with one-click trust prompts, pause/resume, and log viewing.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Live FastAPI / WebSocket Bridge <span class="prio prio-next">Next</span></strong>
+              <p>Stream real-time WMI events from the local Python agent straight into this web console over <code>localhost</code>.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Linux &amp; macOS Support <span class="prio prio-next">Next</span></strong>
+              <p>Add platform adapters using <code>pyudev</code> on Linux and <code>IOKit</code>/<code>system_profiler</code> on macOS.</p>
+            </li>
+            <li class="roadmap-item">
+              <strong>Automated Tests &amp; CI <span class="prio prio-med">Medium</span></strong>
+              <p>Add <code>pytest</code> unit tests mocking WMI device snapshots so whitelist rules and CSV logging stay regression-free.</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>USB Threat Detector &mdash; Real-time WMI endpoint security monitor for Windows.</span>
+      <a href="https://github.com/varunsampath77-web/USB-Threat-Detector" target="_blank" rel="noopener noreferrer">
+        github.com/varunsampath77-web/USB-Threat-Detector
+      </a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
